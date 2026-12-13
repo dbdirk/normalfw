@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MQTT Broker Settings</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 2rem auto; padding: 0 1rem; }
+    .field { margin-bottom: 1rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+    input, select { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+    .row { display: flex; gap: 1rem; align-items: center; }
+    button { padding: 0.6rem 1rem; cursor: pointer; }
+    pre { background: #f4f4f5; padding: 0.75rem; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h2>Flat MQTT Broker Configuration</h2>
+  <form id="mqtt-form">
+    <div class="field">
+      <label for="mqttBrokerUrl">Broker URL</label>
+      <input id="mqttBrokerUrl" name="mqttBrokerUrl" type="text" placeholder="mqtt://broker.local:1883" required />
+    </div>
+    <div class="field">
+      <label for="topicPrefix">Flat Topic Prefix</label>
+      <input id="topicPrefix" name="topicPrefix" type="text" value="normal/flat" required />
+    </div>
+    <div class="field">
+      <label for="mqttUsername">Username</label>
+      <input id="mqttUsername" name="mqttUsername" type="text" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="mqttPassword">Password</label>
+      <input id="mqttPassword" name="mqttPassword" type="password" autocomplete="current-password" />
+    </div>
+    <div class="field row">
+      <div style="flex: 1;">
+        <label for="qos">QoS</label>
+        <select id="qos" name="qos">
+          <option value="0">0 - At most once</option>
+          <option value="1" selected>1 - At least once</option>
+          <option value="2">2 - Exactly once</option>
+        </select>
+      </div>
+      <div>
+        <label for="retain">Retain Messages</label>
+        <input id="retain" name="retain" type="checkbox" checked style="width: auto;" />
+      </div>
+    </div>
+    <button type="submit">Save Settings</button>
+    <button type="button" id="clear-btn">Clear</button>
+  </form>
+
+  <h3>Hook Config JSON</h3>
+  <pre id="preview"></pre>
+
+  <script>
+    const STORAGE_KEY = "nf_flat_mqtt_config";
+    const form = document.getElementById("mqtt-form");
+    const preview = document.getElementById("preview");
+
+    function readForm() {
+      return {
+        mqttBrokerUrl: form.mqttBrokerUrl.value.trim(),
+        topicPrefix: form.topicPrefix.value.trim() || "normal/flat",
+        mqttUsername: form.mqttUsername.value,
+        mqttPassword: form.mqttPassword.value,
+        qos: Number(form.qos.value),
+        retain: form.retain.checked
+      };
+    }
+
+    function renderPreview(cfg) {
+      preview.textContent = JSON.stringify(cfg, null, 2);
+    }
+
+    function loadSaved() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        if (saved.mqttBrokerUrl) form.mqttBrokerUrl.value = saved.mqttBrokerUrl;
+        if (saved.topicPrefix) form.topicPrefix.value = saved.topicPrefix;
+        if (saved.mqttUsername) form.mqttUsername.value = saved.mqttUsername;
+        if (saved.mqttPassword) form.mqttPassword.value = saved.mqttPassword;
+        if (saved.qos !== undefined) form.qos.value = String(saved.qos);
+        if (saved.retain !== undefined) form.retain.checked = Boolean(saved.retain);
+        renderPreview(readForm());
+      } catch {
+        renderPreview(readForm());
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cfg = readForm();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      renderPreview(cfg);
+    });
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      form.reset();
+      renderPreview(readForm());
+    });
+
+    form.addEventListener("input", () => renderPreview(readForm()));
+    loadSaved();
+  </script>
+</body>
+</html>
